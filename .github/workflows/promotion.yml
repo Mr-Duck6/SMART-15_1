@@ -1,0 +1,80 @@
+
+name: OpenHAB Multi-Environment Promotion
+
+on:
+  push:
+    branches:
+      - main
+  pull_request:
+    branches:
+      - main
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  validate:
+    name: Validate configuration
+    runs-on: ubuntu-latest
+
+    steps:
+      - name: Checkout repository
+        uses: actions/checkout@v4
+
+      - name: Install Docker Compose
+        run: docker compose version
+
+      - name: Validate DEV configuration
+        run: docker compose --env-file configs/common.env --env-file configs/dev.env.example -f environments/dev/docker-compose.yml config --quiet
+
+      - name: Validate TEST configuration
+        run: docker compose --env-file configs/common.env --env-file configs/test.env.example -f environments/test/docker-compose.yml config --quiet
+
+      - name: Validate PROD configuration
+        run: docker compose --env-file configs/common.env --env-file configs/prod.env.example -f environments/prod/docker-compose.yml config --quiet
+
+  deploy-dev:
+    name: Promote to DEV
+    needs: validate
+    runs-on: ubuntu-latest
+    environment: dev
+
+    steps:
+      - name: Checkout repository
+        uses: actions/checkout@v4
+
+      - name: DEV promotion
+        run: |
+          echo "DEV configuration validated."
+          echo "Remote deployment will be configured with Ansible."
+
+  test:
+    name: Promote to TEST
+    needs: deploy-dev
+    runs-on: ubuntu-latest
+    environment: test
+
+    steps:
+      - name: Checkout repository
+        uses: actions/checkout@v4
+
+      - name: TEST promotion
+        run: |
+          echo "TEST configuration validated."
+          echo "Remote deployment will be configured with Ansible."
+
+  deploy-prod:
+    name: Promote to PROD
+    needs: test
+    runs-on: ubuntu-latest
+    environment: prod
+
+    steps:
+      - name: Checkout repository
+        uses: actions/checkout@v4
+
+      - name: Production approval
+        run: |
+          echo "Production approval granted."
+          echo "Remote deployment will be configured with Ansible."

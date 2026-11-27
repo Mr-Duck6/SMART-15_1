@@ -1,0 +1,54 @@
+services:
+  openhab:
+    image: openhab/openhab:4.3.6
+    container_name: openhab-test
+    restart: unless-stopped
+    ports:
+      - "8081:8080"
+    environment:
+      USER_ID: "1000"
+      GROUP_ID: "1000"
+      TZ: Europe/Kyiv
+      ENVIRONMENT: test
+      FEATURE_EXPERIMENTAL_UI: ${FEATURE_EXPERIMENTAL_UI:-false}
+      FEATURE_RULES_V2: ${FEATURE_RULES_V2:-true}
+    volumes:
+      - openhab_userdata:/openhab/userdata
+      - openhab_addons:/openhab/addons
+      - ../../openhab/test/conf:/openhab/conf
+    mem_limit: 1g
+    cpus: 1.5
+    networks:
+      - test_network
+    healthcheck:
+      test: [ "CMD-SHELL", "curl -fsS http://localhost:8080/ >/dev/null || exit 1" ]
+      interval: 30s
+      timeout: 10s
+      retries: 10
+      start_period: 180s
+
+  database:
+    image: postgres:16-alpine
+    container_name: openhab-test-db
+    restart: unless-stopped
+    environment:
+      POSTGRES_DB: openhab_test
+      POSTGRES_USER: openhab_test
+      POSTGRES_PASSWORD: ${DB_PASSWORD:-test_password}
+    volumes:
+      - database_data:/var/lib/postgresql/data
+    networks:
+      - test_network
+
+networks:
+  test_network:
+    name: openhab_test_network
+    driver: bridge
+
+volumes:
+  openhab_userdata:
+    name: openhab_test_userdata
+  openhab_addons:
+    name: openhab_test_addons
+  database_data:
+    name: openhab_test_database

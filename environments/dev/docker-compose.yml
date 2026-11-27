@@ -1,0 +1,54 @@
+services:
+  openhab:
+    image: openhab/openhab:4.3.6
+    container_name: openhab-dev
+    restart: unless-stopped
+    ports:
+      - "8080:8080"
+    environment:
+      USER_ID: "1000"
+      GROUP_ID: "1000"
+      TZ: Europe/Kyiv
+      ENVIRONMENT: dev
+      FEATURE_EXPERIMENTAL_UI: ${FEATURE_EXPERIMENTAL_UI:-true}
+      FEATURE_RULES_V2: ${FEATURE_RULES_V2:-true}
+    volumes:
+      - openhab_userdata:/openhab/userdata
+      - openhab_addons:/openhab/addons
+      - ../../openhab/dev/conf:/openhab/conf
+    mem_limit: 768m
+    cpus: 1.0
+    networks:
+      - dev_network
+    healthcheck:
+      test: [ "CMD-SHELL", "curl -fsS http://localhost:8080/ >/dev/null || exit 1" ]
+      interval: 30s
+      timeout: 10s
+      retries: 10
+      start_period: 180s
+
+  database:
+    image: postgres:16-alpine
+    container_name: openhab-dev-db
+    restart: unless-stopped
+    environment:
+      POSTGRES_DB: openhab_dev
+      POSTGRES_USER: openhab_dev
+      POSTGRES_PASSWORD: ${DB_PASSWORD:-dev_password}
+    volumes:
+      - database_data:/var/lib/postgresql/data
+    networks:
+      - dev_network
+
+networks:
+  dev_network:
+    name: openhab_dev_network
+    driver: bridge
+
+volumes:
+  openhab_userdata:
+    name: openhab_dev_userdata
+  openhab_addons:
+    name: openhab_dev_addons
+  database_data:
+    name: openhab_dev_database

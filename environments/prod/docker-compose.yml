@@ -1,0 +1,54 @@
+services:
+  openhab:
+    image: openhab/openhab:4.3.6
+    container_name: openhab-prod
+    restart: unless-stopped
+    ports:
+      - "8082:8080"
+    environment:
+      USER_ID: "1000"
+      GROUP_ID: "1000"
+      TZ: Europe/Kyiv
+      ENVIRONMENT: prod
+      FEATURE_EXPERIMENTAL_UI: "false"
+      FEATURE_RULES_V2: "false"
+    volumes:
+      - openhab_userdata:/openhab/userdata
+      - openhab_addons:/openhab/addons
+      - ../../openhab/prod/conf:/openhab/conf
+    mem_limit: 1536m
+    cpus: 2.0
+    networks:
+      - prod_network
+    healthcheck:
+      test: [ "CMD-SHELL", "curl -fsS http://localhost:8080/ >/dev/null || exit 1" ]
+      interval: 30s
+      timeout: 10s
+      retries: 10
+      start_period: 180s
+
+  database:
+    image: postgres:16-alpine
+    container_name: openhab-prod-db
+    restart: unless-stopped
+    environment:
+      POSTGRES_DB: openhab_prod
+      POSTGRES_USER: openhab_prod
+      POSTGRES_PASSWORD: ${DB_PASSWORD:-prod_password}
+    volumes:
+      - database_data:/var/lib/postgresql/data
+    networks:
+      - prod_network
+
+networks:
+  prod_network:
+    name: openhab_prod_network
+    driver: bridge
+
+volumes:
+  openhab_userdata:
+    name: openhab_prod_userdata
+  openhab_addons:
+    name: openhab_prod_addons
+  database_data:
+    name: openhab_prod_database
